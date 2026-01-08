@@ -1,0 +1,35 @@
+.idea
+.vscode
+htmlcov
+dist
+site
+.coverage*
+coverage.xml
+.netlify
+test.db
+log.txt
+env3.*
+env
+.env
+.env.*
+docs_build
+site_build
+venv
+.venv
+docs.zip
+archive.zip
+
+# Cache folder
+deploy/certs
+# logs folder
+logs/*.log
+# vim temporary files
+*~
+.*.sw?
+.cache
+
+# macOS
+.DS_Store
+
+# PEM files
+*.pem

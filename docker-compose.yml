@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    environment:
+      - DB_HOST=db
+      - DB_USER=postgres
+      - DB_PASSWORD=secret
+      - DB_NAME=irrigation
+    ports:
+      - "8080:8080"
+    networks:
+      - irrigation-net
+    depends_on:
+      - db
+
+  db:
+    image: postgres:latest
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=irrigation
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - irrigation-net
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8443:443"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./deploy/certs:/etc/nginx/certs
+    depends_on:
+      - app
+    networks:
+      - irrigation-net
+
+networks:
+  irrigation-net:
+    driver: bridge
+
+volumes:
+  postgres_data:

@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: Irrigation Analytics API
+  description: >
+    API para el análisis de eficiencia de riego, uso de agua y comparativas anuales (Year-Over-Year).
+    Diseñado para manejar grandes volúmenes de datos agrícolas con métricas de eficiencia.
+  contact:
+    name: Backend Team
+  version: 1.0.0
+
+servers:
+  - url: https://localhost:8443
+    description: Servidor de Desarrollo (Nginx Proxy con Self-Signed Certs)
+  - url: http://localhost:8080
+    description: Servidor Interno (Directo a Go - Solo Debug)
+
+paths:
+  /v1/farms/{farm_id}/irrigation/analytics:
+    get:
+      summary: Obtener analíticas de riego
+      description: >
+        Devuelve métricas agregadas (volumen, eficiencia) y series de tiempo para un rango de fechas.
+        Incluye automáticamente comparaciones con el mismo periodo de hace 1 y 2 años (-1 Year, -2 Years).
+      operationId: getIrrigationAnalytics
+      parameters:
+        - name: farm_id
+          in: path
+          description: ID único de la granja
+          required: true
+          schema:
+            type: integer
+            format: int64
+            example: 1
+        - name: start_date
+          in: query
+          description: Fecha de inicio (YYYY-MM-DD). Default 30 días atrás.
+          required: false
+          schema:
+            type: string
+            format: date
+            example: "2023-01-01"
+        - name: end_date
+          in: query
+          description: Fecha de fin (YYYY-MM-DD). Default Hoy.
+          required: false
+          schema:
+            type: string
+            format: date
+            example: "2023-01-31"
+        - name: sector_id
+          in: query
+          description: Filtrar por un sector de riego específico.
+          required: false
+          schema:
+            type: integer
+            example: 5
+        - name: aggregation
+          in: query
+          description: Nivel de agrupación para la serie de tiempo.
+          required: false
+          schema:
+            type: string
+            enum: [daily, weekly, monthly]
+            default: daily
+
+      responses:
+        '200':
+          description: Analíticas calculadas exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsResponse'
+        '400':
+          description: Parámetros inválidos (fechas mal formadas o IDs incorrectos)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error interno del servidor o base de datos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    AnalyticsResponse:
+      type: object
+      properties:
+        farm_id:
+          type: integer
+          description: ID de la granja consultada
+        metrics:
+          $ref: '#/components/schemas/MetricsDetail'
+        time_series:
+          type: array
+          description: Lista de puntos de datos para gráficos
+          items:
+            $ref: '#/components/schemas/TimeSeriesPoint'
+      required:
+        - farm_id
+        - metrics
+
+    MetricsDetail:
+      type: object
+      description: Métricas agregadas para un periodo específico
+      properties:
+        total_irrigation_volume_mm:
+          type: number
+          format: double
+          description: Volumen total de agua real aplicada
+          example: 450.50
+        average_efficiency:
+          type: number
+          format: double
+          description: Eficiencia promedio (Real / Nominal)
+          example: 0.85
+        events_count:
+          type: integer
+          description: Cantidad de eventos de riego registrados
+          example: 120
+        same_period_-1_year:
+          $ref: '#/components/schemas/MetricsDetail'
+          description: Métricas del mismo periodo el año anterior
+        same_period_-2_years:
+          $ref: '#/components/schemas/MetricsDetail'
+          description: Métricas del mismo periodo hace dos años
+
+    TimeSeriesPoint:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Fecha del punto de dato (YYYY-MM-DD)
+          example: "2023-01-15"
+        nominal_amount:
+          type: number
+          format: double
+          description: Cantidad nominal programada
+        real_amount:
+          type: number
+          format: double
+          description: Cantidad real aplicada
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Invalid date format"
+
